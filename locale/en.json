@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Web Chat Bridge",
+    "description": "Ask the signed-in DeepSeek / ChatGPT / Claude / Gemini web UIs and read their answers back into Harness, without API tokens.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "网页版对话桥",
+    "description": "把已登录的 DeepSeek / ChatGPT / Claude / Gemini 网页版接进 Harness，让 DSH 在本会话里直接读取它们的回答，不花 API token。",
+    "detail": "docs/DETAIL.md"
+  }
+}

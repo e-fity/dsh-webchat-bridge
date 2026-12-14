@@ -1,0 +1,15 @@
+# 网页版对话桥：把 DeepSeek / ChatGPT / Claude / Gemini 网页版接进 DSH。
+#
+# 这一层只往组合里插一条桥接插件。它自己会拉起一个专用浏览器窗口（独立
+# profile），用户在里面登录一次，会话就长期保留；之后 webchat_ask 直接把
+# 问题投进网页版输入框并读回回答，不消耗 API token。
+- insert:
+    - id: webchat-bridge
+      name: 'dsh-webchat-bridge'
+      config:
+        port: 9333
+        askTimeoutMs: 180000
+        pollMs: 900
+        settlePolls: 3
+        promptCharLimit: 20000
+        sites: {}

@@ -1,0 +1,39 @@
+{
+  "name": "dsh-webchat-bridge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ask the signed-in DeepSeek / ChatGPT / Claude / Gemini web UIs through a dedicated browser and read the answers back into Harness, without API tokens.",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "webchat",
+    "cdp",
+    "browser-automation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/e-fity/dsh-webchat-bridge.git"
+  },
+  "homepage": "https://github.com/e-fity/dsh-webchat-bridge#readme",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
