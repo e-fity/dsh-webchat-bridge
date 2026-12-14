@@ -27,10 +27,11 @@
 - 插件会拉起一个**专用** Chrome（找不到就用 Edge）实例，profile 在
   `%DSH_HOME%\webchat-chrome`（默认 `C:\Users\<你>\.dsh\webchat-chrome`），
   监听 CDP 端口 `9333`。它不是你日常用的那个 Chrome profile，两者互不干扰。
-- **默认无头运行**（`headless: true`）：没有窗口、不抢焦点，网页版照样能流式回答、能传图。
-- 第一次用某个站点时，需要登录一次：把配置里的 `headless` 改成 `false`，重装/重启插件，
-  `webchat_open` 弹出窗口后登录，再改回 `true` 重装即可——登录态保存在 profile 里，
-  之后无头运行一直是登录状态。
+- **默认是"看不见的窗口"**（`headless: false` + 窗口停在屏幕外 `-32000,-32000`）：不弹窗、
+  不抢焦点，但仍是真实的有头 Chrome——`claude.ai` 前面有 Cloudflare 人机验证，无头 Chrome 会被拦，
+  有头窗口才能过。`headless: true` 更轻，但 Claude 网页版会失败（报错会提示原因）。
+- 第一次用某个站点时，需要登录一次：调 `webchat_open`，它会把藏在屏幕外的窗口移到屏幕上、
+  打开所有站点标签，登录完关掉这个窗口即可（登录态保存在 profile 里，下次 ask 会在幕后重开）。
 - 浏览器进程可以随时手动关掉；下次 `webchat_ask` 会重新拉起，登录状态仍在。
 
 ## 配置
@@ -41,7 +42,8 @@
 port: 9333              # CDP 调试端口
 profileDir: ''          # 留空 = %DSH_HOME%\webchat-chrome
 chromePath: ''          # 留空 = 自动找 Chrome/Edge
-headless: true          # 无头运行（默认）；需要登录时临时改 false 并重启一次
+headless: false         # false = 有头但窗口藏屏幕外（默认，兼容 Cloudflare）；true = 真无头（Claude 会被拦）
+windowPosition: '-32000,-32000'  # 有头窗口的位置；webchat_open 会移到 60,40 供登录
 askTimeoutMs: 180000    # 单站点等待回答的默认上限
 pollMs: 900             # 轮询间隔
 settlePolls: 3          # 文本连续稳定几次算回答结束（之后还会二次确认 1.2 秒）
@@ -69,13 +71,14 @@ llm 接口流式返回给 DSH——工具调用照样由 DSH 执行，网页只�
   其余三个站点目前声明为纯文本，等对应站点登录、验证上传后开放。
 - 用量与错误：网页版不产生 token 计费；登录失效/网络问题时模型会直接报错，先 `/model` 切回
   `deepseek-account` 恢复。
-- 每轮耗时 5–30 秒，页面会自己弹到前台；不要在专用窗口里手动打字，避免和插件抢输入框。
+- 每轮耗时 5–30 秒；窗口默认在屏幕外，`webchat_open` 才会把它移出来。不要在专用窗口里手动打字，
+  避免和插件抢输入框。
 
 ## 站点默认选择器
 
 - **deepseek** `https://chat.deepseek.com/` — 输入框 `textarea[placeholder]`，回答 `div.ds-markdown`（外层还有 `.ds-message`、`.ds-assistant-message-main-content` 兜底）
 - **chatgpt** `https://chatgpt.com/` — 输入框 `#prompt-textarea`，回答 `[data-message-author-role="assistant"]`
-- **claude** `https://claude.ai/new` — 输入框 `div[contenteditable="true"]`，回答 `div[data-is-streaming]` / `.font-claude-message`
+- **claude** `https://claude.ai/new` — 输入框 `div[contenteditable="true"]`，回答 `div[data-testid="assistant-message"] [class*="standard-markdown"]`
 - **gemini** `https://gemini.google.com/app` — 输入框 `rich-textarea div[contenteditable="true"]`，回答 `.model-response-text`（外层 `message-content`）
 
 站点改版导致失效时，先跑 `webchat_status` 看是否 `ready`，再按上面的 `sites` 覆盖选择器。
@@ -88,10 +91,13 @@ llm 接口流式返回给 DSH——工具调用照样由 DSH 执行，网页只�
 
 ## 当前状态
 
-- 已验证：`deepseek` 网页版可用（登录态持久化在专用 profile，`webchat_ask` 实测能问能读）；
-  `DeepSeek 网页版` 模型支持图片附件（实测上传截图后能正确描述内容）。
-- 无头模式已实测：文字提问、图片上传、流式回答都正常，窗口不再弹出抢焦点。
-- 待登录：`chatgpt`、`claude`、`gemini` 需要在专用浏览器窗口里各登录一次，之后直接可用。
+- 已验证：`deepseek` 与 `claude` 网页版可用（登录态持久化在专用 profile，`webchat_ask` 实测
+  能问能读；Claude 实测回答 "1+1 等于 2。" 7 秒返回）；`DeepSeek 网页版` 模型支持图片附件
+  （实测上传截图后能正确描述内容）。
+- 有头但藏屏幕外已实测：文字提问、图片上传、流式回答都正常，窗口不弹到屏幕上，且能过 Claude
+  的 Cloudflare 人机验证（真无头会被拦，报错会说明）。
+- 待登录：`chatgpt`、`gemini` 需要在专用浏览器窗口里各登录一次（`webchat_open` 会把窗口移出来），
+  之后直接可用。
 - 已知站点特性：新对话/回答在**后台标签页**会被浏览器节流，所以插件给浏览器加
   `--disable-background-timer-throttling` 等启动参数，并在每次连接时把目标标签页置为活动页
   （无头模式下无副作用）。
@@ -99,5 +105,5 @@ llm 接口流式返回给 DSH——工具调用照样由 DSH 执行，网页只�
 ## 验证
 
 1. 插件页出现「网页版对话桥」，有标题、描述、图标。
-2. `webchat_open` 弹出浏览器，登录后 `webchat_status` 显示各站点 `ready`。
+2. `webchat_open` 把窗口移到屏幕上，登录后 `webchat_status` 显示各站点 `ready`。
 3. `webchat_ask` 收到网页版回答，回答与网页上看到的一致。

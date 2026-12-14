@@ -7,7 +7,7 @@
  * Chrome/Edge instance driven over the DevTools protocol.
  */
 
-import { ensureBrowser, defaultProfileDir, resolveExecutable } from './lib/browser.js'
+import { ensureBrowser, defaultProfileDir, resolveExecutable, showWindow } from './lib/browser.js'
 import { askSite, probeSite } from './lib/ask.js'
 import { createWebchatAdapter, PROVIDER } from './lib/llm.js'
 import { resolveConfig } from './lib/sites.js'
@@ -243,7 +243,7 @@ function registerTools(tools, env, known) {
 
   tools.register({
     name: 'webchat_open',
-    description: 'Open the dedicated browser on the chat sites and report which ones are signed in and ready. Use it when webchat_ask says a site needs a login. The browser runs headless by default; to see the window and sign in once, set headless: false in the bundle config and reload the plugin, then switch it back afterwards.',
+    description: 'Open the dedicated browser on the chat sites and report which ones are signed in and ready. Use it when webchat_ask says a site needs a login: the browser normally sits off-screen, and this tool brings it back on screen so you can sign in.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -290,6 +290,7 @@ function registerTools(tools, env, known) {
     async execute(args) {
       const names = normalizeSites(args.site ?? known, known)
       const info = await ensureBrowser(env.settings)
+      if (env.settings.headless !== true) await showWindow(env.settings).catch(() => undefined)
       const sites = await Promise.all(names.map(async (name) => {
         try {
           const result = await probeSite(env, name, { open: true, timeoutMs: 20000 })
