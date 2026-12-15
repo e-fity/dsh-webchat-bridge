@@ -1,6 +1,6 @@
 {
   "name": "dsh-webchat-bridge",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Ask the signed-in DeepSeek / ChatGPT / Claude / Gemini web UIs through a dedicated browser and read the answers back into Harness, without API tokens.",
   "keywords": [
